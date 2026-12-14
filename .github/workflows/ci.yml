@@ -31,6 +31,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install pyyaml
 
+      - name: Verify No Tracked Caches or Logs
+        run: |
+          python - << 'PY'
+          import re, subprocess, sys
+          res = subprocess.run(["git", "ls-files"], stdout=subprocess.PIPE, text=True, check=True)
+          pat = re.compile(r"(?:^|/)(?:__pycache__/|\.pytest_cache/|\.agents/logs/|[^/]+\.py[cod]$|[^/]+\$py\.class$|[^/]+\.log$)")
+          bad = [ln.strip() for ln in res.stdout.splitlines() if ln.strip() and pat.search(ln.strip().replace("\\", "/"))]
+          if bad:
+              print("::error::Tracked cache/log files detected in git index: " + ", ".join(bad[:20]))
+              sys.exit(1)
+          print("No tracked caches or logs found.")
+          PY
+
       - name: Run Validator Unit Tests
         run: |
           python -m unittest discover tests
@@ -81,7 +94,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME}"
           ARCHIVE_NAME="antigravity_format_rule-${VERSION}.tar.gz"
-          tar -czvf "${ARCHIVE_NAME}" format_customizations.md README.md install.sh scripts/
+          tar --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' --exclude='.agents/logs' -czvf "${ARCHIVE_NAME}" format_customizations.md README.md install.sh scripts/
           sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256"
 
       - name: Create Release

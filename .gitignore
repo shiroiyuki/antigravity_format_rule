@@ -20,3 +20,10 @@ cookies.txt
 *.p12
 *.pfx
 id_rsa*
+
+# Added by github-repo-init (--sync-gitignore)
+*.log
+venv/
+.venv/
+.agents/logs/
+CLAUDE.local.md
